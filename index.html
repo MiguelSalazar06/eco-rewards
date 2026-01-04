@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoRewards</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons (Iconos similares a Lucide) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        /* Animaciones y estilos base */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        .animate-fade-in { animation: fadeIn 0.3s ease-out; }
+        .animate-slide-up { animation: slideUp 0.3s ease-out; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* Scrollbar oculto pero funcional */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 h-screen overflow-hidden flex justify-center">
+
+    <!-- Contenedor Principal (Simula móvil) -->
+    <div class="w-full max-w-md h-full bg-white shadow-2xl relative flex flex-col">
+        
+        <!-- Top Bar -->
+        <div class="bg-white p-4 flex justify-between items-center sticky top-0 z-20 shadow-sm border-b border-slate-100">
+            <div class="flex items-center gap-2">
+                <div class="bg-emerald-600 p-1.5 rounded-lg text-white">
+                    <i class="ph-fill ph-plant text-xl"></i>
+                </div>
+                <h1 class="font-bold text-xl tracking-tight text-slate-800">EcoRewards</h1>
+            </div>
+            <button class="relative p-2 rounded-full hover:bg-slate-100 text-slate-600">
+                <i class="ph ph-bell text-2xl"></i>
+                <span class="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
+            </button>
+        </div>
+
+        <!-- Área de Contenido Dinámico -->
+        <div id="app-content" class="flex-1 overflow-y-auto p-4 no-scrollbar bg-slate-50 relative">
+            <!-- El contenido se inyectará aquí con JS -->
+            <div class="flex h-full items-center justify-center text-emerald-600 animate-pulse font-bold">
+                Cargando EcoRewards...
+            </div>
+        </div>
+
+        <!-- Navegación Inferior -->
+        <div class="bg-white border-t border-slate-200 px-6 py-3 flex justify-between items-center z-20">
+            <button onclick="router.navigate('home')" class="nav-btn group flex flex-col items-center gap-1 text-emerald-600" data-target="home">
+                <i class="ph-fill ph-house text-2xl group-[.active]:fill-current"></i>
+                <span class="text-[10px] font-medium">Inicio</span>
+            </button>
+            <button onclick="router.navigate('challenges')" class="nav-btn group flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600" data-target="challenges">
+                <i class="ph ph-trend-up text-2xl"></i>
+                <span class="text-[10px] font-medium">Retos</span>
+            </button>
+            
+            <div class="relative -top-6">
+                <button onclick="router.navigate('shop')" class="bg-emerald-600 text-white w-14 h-14 rounded-full shadow-lg shadow-emerald-200 flex items-center justify-center hover:scale-110 transition-transform">
+                    <i class="ph-fill ph-shopping-bag text-2xl"></i>
+                </button>
+            </div>
+
+            <button onclick="router.navigate('community')" class="nav-btn group flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600" data-target="community">
+                <i class="ph ph-users text-2xl"></i>
+                <span class="text-[10px] font-medium">Social</span>
+            </button>
+            <button onclick="router.navigate('profile')" class="nav-btn group flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600" data-target="profile">
+                <i class="ph ph-user text-2xl"></i>
+                <span class="text-[10px] font-medium">Perfil</span>
+            </button>
+        </div>
+
+        <!-- Modales (Ocultos por defecto) -->
+        <div id="modal-overlay" class="fixed inset-0 bg-black/50 z-50 hidden items-end sm:items-center justify-center p-4 backdrop-blur-sm opacity-0 transition-opacity duration-300">
+            <!-- Modal Crear Reto -->
+            <div id="modal-create" class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl transform translate-y-full transition-transform duration-300 hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-slate-800">Crear Nuevo Reto</h3>
+                    <button onclick="ui.closeModals()" class="bg-slate-100 p-2 rounded-full hover:bg-slate-200"><i class="ph ph-x"></i></button>
+                </div>
+                <div class="space-y-4">
+                    <input id="input-title" type="text" placeholder="Ej: Reciclar 5 Botellas" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:border-emerald-500">
+                    <textarea id="input-desc" placeholder="Describe qué deben hacer..." rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:border-emerald-500"></textarea>
+                    <select id="input-points" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:border-emerald-500">
+                        <option value="50">50 Puntos</option>
+                        <option value="100">100 Puntos</option>
+                    </select>
+                    <div class="bg-orange-50 p-3 rounded-lg flex items-center gap-2 text-orange-700 text-sm">
+                        <i class="ph-fill ph-warning-circle"></i> Costo: 100 puntos
+                    </div>
+                    <button onclick="actions.createChallenge()" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold shadow-lg shadow-emerald-200 hover:bg-emerald-700">Publicar Reto</button>
+                </div>
+            </div>
+
+            <!-- Modal Submit Proof -->
+            <div id="modal-submit" class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl transform translate-y-full transition-transform duration-300 hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-slate-800">Completar Reto</h3>
+                    <button onclick="ui.closeModals()" class="bg-slate-100 p-2 rounded-full hover:bg-slate-200"><i class="ph ph-x"></i></button>
+                </div>
+                <div id="submit-challenge-info" class="mb-4 bg-emerald-50 p-4 rounded-xl border border-emerald-100"></div>
+                <div class="space-y-4">
+                    <div class="border-2 border-dashed border-slate-300 rounded-xl h-32 flex flex-col items-center justify-center text-slate-400 bg-slate-50">
+                        <i class="ph ph-camera text-3xl mb-2"></i>
+                        <span class="text-sm">Foto simulada</span>
+                    </div>
+                    <textarea id="input-proof" placeholder="¡Lo logré! Comentario..." rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:border-emerald-500"></textarea>
+                    <button onclick="actions.submitProof()" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold shadow-lg shadow-emerald-200 hover:bg-emerald-700">Enviar Prueba</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notificación Toast -->
+        <div id="toast" class="fixed top-24 left-1/2 transform -translate-x-1/2 w-11/12 max-w-sm p-4 rounded-xl shadow-xl z-50 text-white flex items-center gap-3 hidden opacity-0 transition-opacity duration-300">
+            <i id="toast-icon" class="ph-fill ph-check-circle text-xl"></i>
+            <p id="toast-msg" class="text-sm font-medium">Mensaje</p>
+        </div>
+
+    </div>
+
+    <!-- Firebase y Lógica de la App -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, query, where, orderBy, serverTimestamp, increment, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // --- Configuración (Inyectada o Default) ---
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // --- Estado Global ---
+        const state = {
+            user: null,
+            userData: null,
+            challenges: [],
+            submissions: [],
+            history: [],
+            currentTab: 'home',
+            selectedChallenge: null
+        };
+
+        // --- Inicialización Auth ---
+        const initAuth = async () => {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        };
+
+        onAuthStateChanged(auth, async (u) => {
+            if (u) {
+                state.user = u;
+                await initializeUserProfile(u);
+                startListeners(u);
+            }
+        });
+
+        async function initializeUserProfile(user) {
+            const userRef = doc(db, 'artifacts', appId, 'users', user.uid, 'profile', 'main');
+            const snap = await getDoc(userRef);
+            if (!snap.exists()) {
+                await setDoc(userRef, {
+                    name: `EcoUser-${user.uid.substring(0, 5)}`,
+                    points: 200, level: 1, xp: 0, badges: ['newbie'],
+                    joinedAt: serverTimestamp()
+                });
+            }
+        }
+
+        // --- Listeners de Datos ---
+        function startListeners(user) {
+            // 1. Perfil
+            onSnapshot(doc(db, 'artifacts', appId, 'users', user.uid, 'profile', 'main'), (doc) => {
+                if (doc.exists()) {
+                    state.userData = doc.data();
+                    if(state.currentTab === 'home' || state.currentTab === 'profile' || state.currentTab === 'shop') router.render();
+                }
+            });
+
+            // 2. Retos Públicos
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'challenges'), (snap) => {
+                state.challenges = snap.docs.map(d => ({id: d.id, ...d.data()}));
+                if(state.currentTab === 'challenges' || state.currentTab === 'home') router.render();
+            });
+
+            // 3. Submissions
+            const qSub = query(collection(db, 'artifacts', appId, 'public', 'data', 'submissions'), where('status', '==', 'pending'));
+            onSnapshot(qSub, (snap) => {
+                state.submissions = snap.docs.map(d => ({id: d.id, ...d.data()})).filter(s => s.userId !== user.uid);
+                if(state.currentTab === 'community') router.render();
+            });
+
+            // 4. Historial
+            const qHist = query(collection(db, 'artifacts', appId, 'users', user.uid, 'history'), orderBy('createdAt', 'desc'));
+            onSnapshot(qHist, (snap) => {
+                state.history = snap.docs.map(d => ({id: d.id, ...d.data()}));
+                if(state.currentTab === 'profile') router.render();
+            });
+        }
+
+        // --- Sistema de UI y Renderizado ---
+        const ui = {
+            content: document.getElementById('app-content'),
+            
+            showToast: (msg, type = 'success') => {
+                const t = document.getElementById('toast');
+                const tIcon = document.getElementById('toast-icon');
+                const tMsg = document.getElementById('toast-msg');
+                
+                t.className = `fixed top-24 left-1/2 transform -translate-x-1/2 w-11/12 max-w-sm p-4 rounded-xl shadow-xl z-50 text-white flex items-center gap-3 animate-slide-up ${type === 'error' ? 'bg-red-500' : 'bg-emerald-600'}`;
+                tIcon.className = type === 'error' ? 'ph-fill ph-warning-circle text-xl' : 'ph-fill ph-check-circle text-xl';
+                tMsg.textContent = msg;
+                
+                t.style.display = 'flex';
+                setTimeout(() => t.classList.remove('opacity-0'), 10);
+                setTimeout(() => {
+                    t.classList.add('opacity-0');
+                    setTimeout(() => t.style.display = 'none', 300);
+                }, 3000);
+            },
+
+            openModal: (modalId) => {
+                const overlay = document.getElementById('modal-overlay');
+                const modal = document.getElementById(modalId);
+                overlay.style.display = 'flex';
+                modal.style.display = 'block';
+                
+                setTimeout(() => {
+                    overlay.classList.remove('opacity-0');
+                    modal.classList.remove('translate-y-full');
+                    modal.classList.remove('hidden');
+                }, 10);
+            },
+
+            closeModals: () => {
+                const overlay = document.getElementById('modal-overlay');
+                const modals = document.querySelectorAll('#modal-overlay > div');
+                
+                overlay.classList.add('opacity-0');
+                modals.forEach(m => m.classList.add('translate-y-full'));
+                
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    modals.forEach(m => m.style.display = 'none');
+                }, 300);
+            }
+        };
+
+        // --- Acciones de Usuario ---
+        const actions = {
+            createChallenge: async () => {
+                const title = document.getElementById('input-title').value;
+                const desc = document.getElementById('input-desc').value;
+                const points = parseInt(document.getElementById('input-points').value);
+                
+                if(state.userData.points < 100) return ui.showToast("Puntos insuficientes", "error");
+                if(!title || !desc) return;
+
+                try {
+                    // Update user points
+                    await updateDoc(doc(db, 'artifacts', appId, 'users', state.user.uid, 'profile', 'main'), { points: increment(-100) });
+                    // Create Challenge
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'challenges'), {
+                        title, description: desc, reward: points,
+                        creatorId: state.user.uid, creatorName: state.userData.name,
+                        createdAt: serverTimestamp(), type: 'community'
+                    });
+                    // Log History
+                    await addDoc(collection(db, 'artifacts', appId, 'users', state.user.uid, 'history'), {
+                        action: 'Reto Creado', details: title, points: -100, createdAt: serverTimestamp()
+                    });
+                    
+                    ui.closeModals();
+                    document.getElementById('input-title').value = '';
+                    document.getElementById('input-desc').value = '';
+                    ui.showToast("Reto creado exitosamente");
+                } catch(e) { console.error(e); ui.showToast("Error", "error"); }
+            },
+
+            openSubmitModal: (challengeId) => {
+                state.selectedChallenge = state.challenges.find(c => c.id === challengeId) || {id:'daily', title:'Reto Diario', reward:150};
+                const info = document.getElementById('submit-challenge-info');
+                info.innerHTML = `<h4 class="font-bold text-emerald-800">${state.selectedChallenge.title}</h4>
+                                  <p class="text-emerald-600 text-sm">${state.selectedChallenge.description || 'Reto especial del sistema'}</p>`;
+                ui.openModal('modal-submit');
+            },
+
+            submitProof: async () => {
+                const proof = document.getElementById('input-proof').value;
+                if(!state.selectedChallenge) return;
+
+                try {
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'submissions'), {
+                        challengeId: state.selectedChallenge.id,
+                        challengeTitle: state.selectedChallenge.title,
+                        reward: state.selectedChallenge.reward,
+                        userId: state.user.uid,
+                        userName: state.userData.name,
+                        proofText: proof || "Prueba subida",
+                        proofImage: "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=500&q=80",
+                        status: 'pending',
+                        createdAt: serverTimestamp()
+                    });
+                    ui.closeModals();
+                    document.getElementById('input-proof').value = '';
+                    ui.showToast("Enviado para validación");
+                } catch(e) { console.error(e); ui.showToast("Error al enviar", "error"); }
+            },
+
+            validate: async (subId, isValid) => {
+                try {
+                    const subRef = doc(db, 'artifacts', appId, 'public', 'data', 'submissions', subId);
+                    if(isValid) {
+                        await updateDoc(subRef, { status: 'approved' });
+                        // Reward validator
+                        await updateDoc(doc(db, 'artifacts', appId, 'users', state.user.uid, 'profile', 'main'), {
+                            xp: increment(10), points: increment(5)
+                        });
+                        ui.showToast("Validado (+5 pts)");
+                    } else {
+                        await updateDoc(subRef, { status: 'rejected' });
+                        ui.showToast("Rechazado");
+                    }
+                } catch(e) { console.error(e); }
+            },
+
+            buyPoints: async () => {
+                await updateDoc(doc(db, 'artifacts', appId, 'users', state.user.uid, 'profile', 'main'), { points: increment(500) });
+                await addDoc(collection(db, 'artifacts', appId, 'users', state.user.uid, 'history'), {
+                    action: 'Compra Puntos', details: 'Pack Básico', points: 500, createdAt: serverTimestamp()
+                });
+                ui.showToast("¡500 Puntos añadidos!");
+            },
+
+            redeem: async (cost, item) => {
+                if(state.userData.points < cost) return ui.showToast("Puntos insuficientes", "error");
+                await updateDoc(doc(db, 'artifacts', appId, 'users', state.user.uid, 'profile', 'main'), { points: increment(-cost) });
+                await addDoc(collection(db, 'artifacts', appId, 'users', state.user.uid, 'history'), {
+                    action: 'Canje', details: item, points: -cost, createdAt: serverTimestamp()
+                });
+                ui.showToast(`¡${item} canjeado!`);
+            }
+        };
+
+        // --- Router y Vistas ---
+        const router = {
+            navigate: (target) => {
+                state.currentTab = target;
+                
+                // Update nav styles
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    const icon = btn.querySelector('i');
+                    if(btn.dataset.target === target) {
+                        btn.className = "nav-btn group flex flex-col items-center gap-1 text-emerald-600 active";
+                        if(icon.classList.contains('ph')) { icon.classList.remove('ph'); icon.classList.add('ph-fill'); }
+                    } else {
+                        btn.className = "nav-btn group flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600";
+                        if(icon.classList.contains('ph-fill')) { icon.classList.remove('ph-fill'); icon.classList.add('ph'); }
+                    }
+                });
+                
+                router.render();
+            },
+
+            render: () => {
+                if(!state.userData) return;
+                const { userData, challenges, submissions, history } = state;
+                let html = '';
+
+                if(state.currentTab === 'home') {
+                    html = `
+                        <div class="space-y-6 animate-fade-in pb-24">
+                            <!-- Header Card -->
+                            <div class="bg-gradient-to-r from-emerald-600 to-teal-500 rounded-3xl p-6 text-white shadow-xl">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div>
+                                        <h2 class="text-2xl font-bold">${userData.name}</h2>
+                                        <p class="opacity-90">Nivel ${userData.level}</p>
+                                    </div>
+                                    <div class="bg-white/20 backdrop-blur-md px-3 py-1 rounded-full flex items-center gap-1">
+                                        <i class="ph-fill ph-plant"></i> <span class="font-bold">${userData.points} pts</span>
+                                    </div>
+                                </div>
+                                <div class="relative pt-1">
+                                    <div class="flex mb-2 items-center justify-between text-xs font-semibold">
+                                        <span class="py-1 px-2 uppercase rounded-full text-emerald-600 bg-white">XP</span>
+                                        <span class="text-white">${userData.xp}%</span>
+                                    </div>
+                                    <div class="overflow-hidden h-2 mb-4 text-xs flex rounded bg-emerald-800">
+                                        <div style="width:${userData.xp}%" class="bg-white"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Featured -->
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-800 mb-3 ml-1">Reto Destacado</h3>
+                                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 relative overflow-hidden">
+                                    <div class="absolute top-0 right-0 w-24 h-24 bg-yellow-100 rounded-bl-full -mr-4 -mt-4 opacity-50"></div>
+                                    <h4 class="text-xl font-bold text-slate-800 mb-2">Día Sin Plástico</h4>
+                                    <p class="text-slate-500 mb-4 text-sm">Evita usar plásticos de un solo uso por 24h.</p>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-emerald-600 font-bold text-sm bg-emerald-50 px-3 py-1 rounded-full">+150 pts</span>
+                                        <button onclick="actions.openSubmitModal('daily')" class="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium">Aceptar</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else if(state.currentTab === 'challenges') {
+                    html = `
+                        <div class="space-y-6 animate-fade-in pb-24">
+                            <div class="flex justify-between items-center">
+                                <h2 class="text-2xl font-bold text-slate-800">Retos</h2>
+                                <button onclick="ui.openModal('modal-create')" class="flex items-center gap-1 text-sm bg-emerald-100 text-emerald-700 px-3 py-2 rounded-lg font-medium hover:bg-emerald-200">
+                                    <i class="ph-bold ph-plus-circle"></i> Crear
+                                </button>
+                            </div>
+                            <div class="grid gap-4">
+                                ${challenges.length === 0 ? '<p class="text-center text-slate-400 py-10">No hay retos activos</p>' : ''}
+                                ${challenges.map(c => `
+                                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 hover:shadow-md transition-shadow">
+                                        <div class="flex justify-between items-start mb-2">
+                                            <span class="text-xs font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded-md uppercase">${c.type || 'Comunidad'}</span>
+                                            <span class="flex items-center gap-1 text-emerald-600 font-bold text-sm"><i class="ph-fill ph-gift"></i> +${c.reward}</span>
+                                        </div>
+                                        <h3 class="text-lg font-bold text-slate-800">${c.title}</h3>
+                                        <p class="text-slate-500 text-sm mb-4 line-clamp-2">${c.description}</p>
+                                        <button onclick="actions.openSubmitModal('${c.id}')" class="w-full bg-emerald-600 text-white py-2 rounded-lg text-sm font-medium">Completar</button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else if(state.currentTab === 'community') {
+                    html = `
+                        <div class="space-y-6 animate-fade-in pb-24">
+                            <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                                <h3 class="font-bold text-blue-800 mb-1">Zona de Validación</h3>
+                                <p class="text-sm text-blue-600">Ayuda a verificar y gana puntos.</p>
+                            </div>
+                            <div class="grid gap-6">
+                                ${submissions.length === 0 ? '<div class="text-center py-10 text-slate-400">Todo validado ✅</div>' : ''}
+                                ${submissions.map(s => `
+                                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                                        <div class="h-48 bg-slate-200 relative">
+                                            <img src="${s.proofImage}" class="w-full h-full object-cover">
+                                            <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
+                                                <p class="text-white font-bold">${s.challengeTitle}</p>
+                                                <p class="text-white/80 text-xs">Por ${s.userName}</p>
+                                            </div>
+                                        </div>
+                                        <div class="p-4">
+                                            <p class="text-slate-600 text-sm mb-4 italic">"${s.proofText}"</p>
+                                            <div class="flex gap-3">
+                                                <button onclick="actions.validate('${s.id}', false)" class="flex-1 border border-red-200 text-red-600 py-2 rounded-xl text-sm font-medium">Rechazar</button>
+                                                <button onclick="actions.validate('${s.id}', true)" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl text-sm font-medium">Validar</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else if(state.currentTab === 'shop') {
+                    const items = [
+                        {name: "Tarjeta Amazon $5", cost: 1000, color: "bg-orange-500"},
+                        {name: "Donación Árbol", cost: 500, color: "bg-green-600"},
+                        {name: "Descuento Bio", cost: 300, color: "bg-blue-500"},
+                        {name: "Avatar Premium", cost: 2000, color: "bg-purple-600"},
+                    ];
+                    html = `
+                        <div class="space-y-6 animate-fade-in pb-24">
+                            <div class="bg-emerald-900 text-white p-6 rounded-3xl relative overflow-hidden">
+                                <h2 class="text-3xl font-bold mb-1">${userData.points}</h2>
+                                <p class="text-emerald-200 text-sm font-medium uppercase">Ecopuntos</p>
+                                <button onclick="actions.buyPoints()" class="mt-4 bg-white/20 px-4 py-2 rounded-lg text-sm hover:bg-white/30 transition">+ Comprar</button>
+                            </div>
+                            <h3 class="font-bold text-slate-800 text-lg">Canjear</h3>
+                            <div class="grid grid-cols-2 gap-4">
+                                ${items.map(i => `
+                                    <button onclick="actions.redeem(${i.cost}, '${i.name}')" class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 text-left hover:scale-[1.02] transition">
+                                        <div class="w-10 h-10 ${i.color} rounded-lg mb-3 flex items-center justify-center text-white"><i class="ph-fill ph-gift text-xl"></i></div>
+                                        <h4 class="font-bold text-slate-700 text-sm leading-tight mb-1">${i.name}</h4>
+                                        <span class="text-emerald-600 font-bold text-xs">${i.cost} pts</span>
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else if(state.currentTab === 'profile') {
+                    html = `
+                         <div class="space-y-6 animate-fade-in pb-24">
+                            <div class="flex flex-col items-center pt-6">
+                                <div class="w-24 h-24 bg-slate-200 rounded-full mb-4 flex items-center justify-center border-4 border-white shadow-lg">
+                                    <i class="ph-fill ph-user text-4xl text-slate-400"></i>
+                                </div>
+                                <h2 class="text-xl font-bold text-slate-800">${userData.name}</h2>
+                            </div>
+                            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                                <h3 class="font-bold text-slate-800 mb-4">Historial</h3>
+                                <div class="space-y-4">
+                                    ${history.map(h => `
+                                        <div class="flex justify-between items-center border-b border-slate-50 pb-2 last:border-0">
+                                            <div><p class="text-sm font-medium text-slate-700">${h.action}</p><p class="text-xs text-slate-400">${h.details}</p></div>
+                                            <span class="text-sm font-bold ${h.points > 0 ? 'text-emerald-600' : 'text-red-500'}">${h.points > 0 ? '+' : ''}${h.points}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                ui.content.innerHTML = html;
+            }
+        };
+
+        // Exponer funciones globales para el HTML (onclick)
+        window.router = router;
+        window.ui = ui;
+        window.actions = actions;
+
+        // Iniciar
+        initAuth();
+    </script>
+</body>
+</html>
